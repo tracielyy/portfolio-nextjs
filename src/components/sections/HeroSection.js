@@ -52,6 +52,7 @@ export default function HeroSection({ locale }) {
                             <span className="bg-clip-text text-transparent bg-gradient-to-r from-accent-primary via-accent-secondary to-heading">
                                 {
                                     dict.section.hero.greetings
+                                        .replaceAll('$displayname', basicData.display_name)
                                         .replaceAll('$lastname', basicData.last_name)
                                         .replaceAll('$firstname', basicData.first_name)
                                         .replaceAll('$space', space)

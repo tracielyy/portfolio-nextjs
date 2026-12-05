@@ -9,7 +9,7 @@
   "section": {
     "hero": {
       "welcome": "Welcome to my dungeon!",
-      "greetings": "Hi! I'm $lastname$space$firstname",
+      "greetings": "Hi! I'm $displayname",
       "descriptions": "Backend-focused software engineer building APIs and dashboards with Node.js, Feathers.js and Kubernetes.",
       "role": "Software Engineer",
       "contact": "Let's Talk",

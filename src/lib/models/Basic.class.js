@@ -48,7 +48,7 @@ export class Basic {
      */
     getFullName(locale) {
         if (locale === Language.EN.toString())
-            return `${this.first_name} ${this.last_name}`;
+            return `${this.last_name} ${this.first_name}`;
         else
             return `${this.last_name}${this.first_name}`;
     }
