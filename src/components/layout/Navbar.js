@@ -31,7 +31,7 @@ export default function Navbar({ locale }) {
 
                 <div className="flex items-center gap-6">
                     {/* Logo */}
-                    <Link href={localeHelper.localizedUrl('/')} className="inline-flex items-center gap-2">
+                    <Link href={localeHelper.localizedUrl('/')} className="inline-flex items-center gap-0.5">
                         {/* Ling Yan Ying */}
                         <Image
                             src="/favicon/icon.svg"
@@ -39,7 +39,7 @@ export default function Navbar({ locale }) {
                             width={40}
                             height={40}
                         />
-                        <span>Yan Ying</span>
+                        <span className="font-(family-name:--font-en) text-xl font-semibold tracking-wide bg-clip-text text-transparent bg-gradient-to-r from-accent-primary via-accent-secondary to-heading">racie</span>
                     </Link>
 
                     {/*  Toggle Language */}
