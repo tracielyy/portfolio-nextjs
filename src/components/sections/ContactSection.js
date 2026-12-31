@@ -10,7 +10,8 @@ export default function ContactSection({ locale }) {
     name: '',
     email: '',
     subject: '',
-    message: ''
+    message: '',
+    referralCode: ''
   });
   const [status, setStatus] = useState({ type: '', message: '' });
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -39,7 +40,7 @@ export default function ContactSection({ locale }) {
 
       if (response.ok) {
         setStatus({ type: 'success', message: data.message });
-        setFormData({ name: '', email: '', subject: '', message: '' });
+        setFormData({ name: '', email: '', subject: '', message: '', referralCode: '' });
       } else {
         setStatus({ type: 'error', message: data.error || 'Failed to send message' });
       }
@@ -66,6 +67,18 @@ export default function ContactSection({ locale }) {
       )}
 
       <form onSubmit={handleSubmit} className="space-y-6 ">
+        {/* Honeypot: hidden from people, filled in by bots */}
+        <input
+          type="text"
+          name="referralCode"
+          value={formData.referralCode}
+          onChange={handleChange}
+          tabIndex={-1}
+          autoComplete="off"
+          aria-hidden="true"
+          className="absolute -left-[9999px]"
+        />
+
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="space-y-2">
             <input
@@ -74,6 +87,7 @@ export default function ContactSection({ locale }) {
               name="name"
               value={formData.name}
               onChange={handleChange}
+              maxLength={100}
               required
               className="contact-form-fields"
               placeholder={dict.section.contact.fields.name}
@@ -87,6 +101,7 @@ export default function ContactSection({ locale }) {
               name="email"
               value={formData.email}
               onChange={handleChange}
+              maxLength={254}
               required
               className="contact-form-fields"
               placeholder={dict.section.contact.fields.email}
@@ -101,6 +116,7 @@ export default function ContactSection({ locale }) {
             name="subject"
             value={formData.subject}
             onChange={handleChange}
+            maxLength={200}
             required
             className="contact-form-fields"
             placeholder={dict.section.contact.fields.subject}
@@ -113,6 +129,7 @@ export default function ContactSection({ locale }) {
             name="message"
             value={formData.message}
             onChange={handleChange}
+            maxLength={5000}
             required
             rows="6"
             className="contact-form-fields"

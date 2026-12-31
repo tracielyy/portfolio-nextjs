@@ -2,14 +2,43 @@
 import { NextResponse } from 'next/server';
 import nodemailer from 'nodemailer';
 
+const MAX_LENGTHS = { name: 100, email: 254, subject: 200, message: 5000 };
+
+// A single plain address: no spaces, lists, groups or display names
+const EMAIL_PATTERN = /^[^\s@<>()\[\]\\,;:"]+@[^\s@<>()\[\]\\,;:"]+\.[^\s@<>()\[\]\\,;:"]+$/;
+
+const HTML_ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+
+function escapeHtml(value) {
+  return value.replace(/[&<>"']/g, (char) => HTML_ESCAPES[char]);
+}
+
+function isValidField(value, maxLength) {
+  return typeof value === 'string' && value.trim() !== '' && value.length <= maxLength;
+}
+
 export async function POST(request) {
   try {
-    const { name, email, subject, message } = await request.json();
+    const body = await request.json().catch(() => null);
+    const { name, email, subject, message, referralCode } = body ?? {};
+
+    // Honeypot: only bots fill the hidden field, so report success and send nothing
+    if (referralCode) {
+      return NextResponse.json(
+        { message: 'Email sent successfully!' },
+        { status: 200 }
+      );
+    }
 
     // Validation
-    if (!name || !email || !subject || !message) {
+    const fields = { name, email, subject, message };
+    const isValid = Object.entries(MAX_LENGTHS).every(
+      ([key, maxLength]) => isValidField(fields[key], maxLength)
+    ) && EMAIL_PATTERN.test(email);
+
+    if (!isValid) {
       return NextResponse.json(
-        { error: 'All fields are required' },
+        { error: 'Invalid or missing fields' },
         { status: 400 }
       );
     }
@@ -24,8 +53,6 @@ export async function POST(request) {
         user: process.env.SMTP_USER,
         pass: process.env.SMTP_PASS,
       },
-      debug: true,
-      logger: true, // Better logging
     });
 
     // Email options
@@ -38,11 +65,11 @@ export async function POST(request) {
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
           <h2 style="color: #2563eb;">New Contact Form Submission</h2>
           <div style="background: #f9fafb; padding: 20px; border-radius: 8px; margin: 20px 0;">
-            <p><strong>Name:</strong> ${name}</p>
-            <p><strong>Email:</strong> ${email}</p>
-            <p><strong>Subject:</strong> ${subject}</p>
+            <p><strong>Name:</strong> ${escapeHtml(name)}</p>
+            <p><strong>Email:</strong> ${escapeHtml(email)}</p>
+            <p><strong>Subject:</strong> ${escapeHtml(subject)}</p>
             <p><strong>Message:</strong></p>
-            <p style="white-space: pre-wrap; background: white; padding: 15px; border-radius: 4px;">${message}</p>
+            <p style="white-space: pre-wrap; background: white; padding: 15px; border-radius: 4px;">${escapeHtml(message)}</p>
           </div>
           <p style="color: #6b7280; font-size: 12px;">
             This email was sent from your website contact form.

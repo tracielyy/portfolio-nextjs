@@ -26,6 +26,15 @@ Showcase projects, experience, skills and education to recruiters and engineers,
 | F6 | Hero offers a "Contact" button (→ `#contact`) and a "Resume" button (opens `/Resume.pdf` in a new tab). |
 | F7 | Contact form POSTs `{name, email, subject, message}` to `/api/contact`; all fields required; shows success/error feedback. |
 | F8 | SEO: page metadata, Open Graph, canonical URL, `sitemap.js`, favicons. |
+| F9 | Security hardening (details below). |
+
+**F9. Security hardening**
+- `/api/contact` accepts only strings: name ≤ 100 characters, email ≤ 254 and a valid single address, subject ≤ 200, message ≤ 5000. Anything else returns 400.
+- User input is HTML-escaped in the email.
+- A hidden honeypot field silently drops bot submissions.
+- SMTP `debug` and `logger` are off.
+- Responses include `X-Content-Type-Options`, `Referrer-Policy` and `X-Frame-Options`.
+- `next` and `nodemailer` are kept on patched versions.
 
 ### Non-functional requirements
 - Content is data-driven (JSON), never hardcoded in components.
@@ -112,6 +121,7 @@ Dark, modern, developer-portfolio aesthetic: deep slate backgrounds, rounded car
 ```
 src/
   app/
+    layout.js                    # pass-through root layout (required for page.js)
     page.js                      # redirects / → /en (permanent)
     [locale]/                    # en | zh; layout validates locale, else notFound()
       page.js                    # home (assembles sections)
