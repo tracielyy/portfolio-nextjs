@@ -20,7 +20,7 @@ function isValidField(value, maxLength) {
 export async function POST(request) {
   try {
     const body = await request.json().catch(() => null);
-    const { name, email, subject, message, referralCode } = body ?? {};
+    const { name, email, subject, message, referralCode, turnstileToken } = body ?? {};
 
     // Honeypot: only bots fill the hidden field, so report success and send nothing
     if (referralCode) {
@@ -39,6 +39,46 @@ export async function POST(request) {
     if (!isValid) {
       return NextResponse.json(
         { error: 'Invalid or missing fields' },
+        { status: 400 }
+      );
+    }
+
+    // Cloudflare Turnstile verification
+    if (typeof turnstileToken !== 'string' || !turnstileToken) {
+      return NextResponse.json(
+        { error: 'Please complete the verification check' },
+        { status: 400 }
+      );
+    }
+
+    const secretKey = process.env.TURNSTILE_SECRET_KEY;
+    if (!secretKey) {
+      console.error('Missing TURNSTILE_SECRET_KEY environment variable');
+      return NextResponse.json(
+        { error: 'Server verification is not configured' },
+        { status: 500 }
+      );
+    }
+
+    const ip = request.headers.get('x-forwarded-for')?.split(',')[0].trim();
+    const verifyBody = new URLSearchParams({
+      secret: secretKey,
+      response: turnstileToken,
+      ...(ip ? { remoteip: ip } : {}),
+    });
+
+    const verifyRes = await fetch(
+      'https://challenges.cloudflare.com/turnstile/v0/siteverify',
+      {
+        method: 'POST',
+        body: verifyBody,
+      }
+    );
+    const verifyData = await verifyRes.json().catch(() => null);
+
+    if (!verifyRes.ok || !verifyData?.success) {
+      return NextResponse.json(
+        { error: 'Verification failed. Please try again.' },
         { status: 400 }
       );
     }

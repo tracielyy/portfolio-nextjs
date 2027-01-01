@@ -1,6 +1,7 @@
 // components/ContactForm.jsx (Client Component)
 'use client';
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import Script from 'next/script';
 import { getDictionary } from '@/lib/dictionary';
 
 
@@ -15,6 +16,43 @@ export default function ContactSection({ locale }) {
   });
   const [status, setStatus] = useState({ type: '', message: '' });
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const turnstileContainerRef = useRef(null);
+  const widgetIdRef = useRef(null);
+
+  const renderWidget = useCallback(() => {
+    if (typeof window === 'undefined' || !window.turnstile || !turnstileContainerRef.current) {
+      return;
+    }
+    if (widgetIdRef.current !== null) {
+      return;
+    }
+    widgetIdRef.current = window.turnstile.render(turnstileContainerRef.current, {
+      sitekey: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY,
+      theme: 'dark',
+      language: locale === 'zh' ? 'zh-cn' : 'en',
+      callback: (token) => setTurnstileToken(token),
+      'expired-callback': () => setTurnstileToken(''),
+      'error-callback': () => setTurnstileToken(''),
+    });
+  }, [locale]);
+
+  useEffect(() => {
+    renderWidget();
+    return () => {
+      if (typeof window !== 'undefined' && window.turnstile && widgetIdRef.current !== null) {
+        window.turnstile.remove(widgetIdRef.current);
+        widgetIdRef.current = null;
+      }
+    };
+  }, [renderWidget]);
+
+  const resetWidget = () => {
+    if (typeof window !== 'undefined' && window.turnstile && widgetIdRef.current !== null) {
+      window.turnstile.reset(widgetIdRef.current);
+    }
+    setTurnstileToken('');
+  };
 
   // For handling of different fields
   const handleChange = (e) => {
@@ -33,7 +71,7 @@ export default function ContactSection({ locale }) {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({ ...formData, turnstileToken }),
       });
 
       const data = await response.json();
@@ -47,6 +85,7 @@ export default function ContactSection({ locale }) {
     } catch (error) {
       setStatus({ type: 'error', message: 'Network error. Please try again.' });
     } finally {
+      resetWidget();
       setIsSubmitting(false);
     }
   };
@@ -137,9 +176,16 @@ export default function ContactSection({ locale }) {
           />
         </div>
 
+        <Script
+          src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
+          strategy="afterInteractive"
+          onReady={renderWidget}
+        />
+        <div ref={turnstileContainerRef} />
+
         <button
           type="submit"
-          disabled={isSubmitting}
+          disabled={isSubmitting || !turnstileToken}
           className="btn-base btn-border general-btn default-border-btn-color"
         >
           {isSubmitting ? (
