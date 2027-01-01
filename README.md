@@ -9,7 +9,7 @@ Personal portfolio website showcasing my projects, experience, skills and educat
 - Bilingual (`/en`, `/zh`) with locale-based routing
 - Sections for hero, about, experience, projects, skills & tools, and contact
 - Project detail pages (`/[locale]/projects/[slug]`) with previous/next navigation
-- Contact form that sends email through SMTP (Nodemailer)
+- Contact form that sends email through SMTP (Nodemailer) with Cloudflare Turnstile verification and honeypot protection
 - Content driven by JSON data files, so updates don't require touching components
 - Sitemap and SEO metadata (Open Graph, canonical URL)
 
@@ -34,7 +34,7 @@ Open [http://localhost:3001](http://localhost:3001). The root path redirects to 
 
 ### Environment variables
 
-The contact form needs SMTP credentials. Create a `.env.local` file in the project root:
+The contact form needs SMTP credentials and Cloudflare Turnstile keys. Create a `.env.local` file in the project root:
 
 ```env
 SMTP_HOST=
@@ -42,6 +42,8 @@ SMTP_PORT=587
 SMTP_USER=
 SMTP_PASS=
 TO_EMAIL=
+NEXT_PUBLIC_TURNSTILE_SITE_KEY=
+TURNSTILE_SECRET_KEY=
 ```
 
 `.env*` files are gitignored — never commit them.
@@ -79,7 +81,7 @@ If a file doesn't exist for the `zh` locale, the English version is used as a fa
 
 ## Deployment
 
-The site is deployed on Vercel. Set the SMTP environment variables above in the Vercel project settings.
+The site is deployed on Vercel. Set the SMTP and Turnstile environment variables above in the Vercel project settings.
 
 ## Contact
 
